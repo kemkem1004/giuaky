@@ -30,6 +30,11 @@ fun AdminScreen(
     var newName by remember { mutableStateOf("") }
     var newPrice by remember { mutableStateOf("") }
     var newType by remember { mutableStateOf("") }
+    var newCategory by remember { mutableStateOf("") }
+    var newDescription by remember { mutableStateOf("") }
+    var newStock by remember { mutableStateOf("") }
+    var newSizes by remember { mutableStateOf("S,M,L,XL") }
+    var newColors by remember { mutableStateOf("Black,White,Blue") }
     var newImageUrl by remember { mutableStateOf("") }
     var selectedImageLabel by remember { mutableStateOf("Ảnh mặc định 1") }
     var products by remember { mutableStateOf(listOf<Product>()) }
@@ -160,6 +165,71 @@ fun AdminScreen(
                 label = { Text("Loại sản phẩm") },
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(8.dp))
+
+            // Category dropdown
+            var categoryExpanded by remember { mutableStateOf(false) }
+            val categories = listOf("Men", "Women", "Kids", "Accessories")
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = newCategory,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Danh mục") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { categoryExpanded = true }
+                )
+                DropdownMenu(
+                    expanded = categoryExpanded,
+                    onDismissRequest = { categoryExpanded = false }
+                ) {
+                    categories.forEach { category ->
+                        DropdownMenuItem(
+                            text = { Text(category) },
+                            onClick = {
+                                newCategory = category
+                                categoryExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = newDescription,
+                onValueChange = { newDescription = it },
+                label = { Text("Mô tả") },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 3
+            )
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = newSizes,
+                onValueChange = { newSizes = it },
+                label = { Text("Kích thước (phân cách bằng dấu phẩy)") },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("S,M,L,XL") }
+            )
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = newColors,
+                onValueChange = { newColors = it },
+                label = { Text("Màu sắc (phân cách bằng dấu phẩy)") },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Black,White,Blue") }
+            )
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = newStock,
+                onValueChange = { newStock = it },
+                label = { Text("Số lượng tồn kho") },
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(Modifier.height(16.dp))
 
@@ -167,17 +237,26 @@ fun AdminScreen(
             Button(
                 onClick = {
                     val priceValue = newPrice.toDoubleOrNull() ?: 0.0
+                    val stockValue = newStock.toIntOrNull() ?: 0
                     if (newName.isBlank() || priceValue <= 0) return@Button
 
                     val imageUrlToSave =
                         if (newImageUrl.isNotBlank()) newImageUrl else selectedImageUrl
+
+                    val sizesList = newSizes.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                    val colorsList = newColors.split(",").map { it.trim() }.filter { it.isNotBlank() }
 
                     val productToSave = Product(
                         id = editingProduct?.id ?: "",
                         name = newName.trim(),
                         price = priceValue,
                         type = newType.trim(),
-                        imageUrl = imageUrlToSave
+                        category = newCategory.trim(),
+                        imageUrl = imageUrlToSave,
+                        description = newDescription.trim(),
+                        sizes = if (sizesList.isEmpty()) listOf("S", "M", "L", "XL") else sizesList,
+                        colors = if (colorsList.isEmpty()) listOf("Black", "White", "Blue") else colorsList,
+                        stock = stockValue
                     )
 
                     if (editingProduct != null) {
@@ -191,6 +270,11 @@ fun AdminScreen(
                                 newName = ""
                                 newPrice = ""
                                 newType = ""
+                                newCategory = ""
+                                newDescription = ""
+                                newSizes = "S,M,L,XL"
+                                newColors = "Black,White,Blue"
+                                newStock = ""
                                 newImageUrl = ""
                                 selectedImageLabel = "Ảnh mặc định 1"
                             }
@@ -206,6 +290,11 @@ fun AdminScreen(
                                 newName = ""
                                 newPrice = ""
                                 newType = ""
+                                newCategory = ""
+                                newDescription = ""
+                                newSizes = "S,M,L,XL"
+                                newColors = "Black,White,Blue"
+                                newStock = ""
                                 newImageUrl = ""
                                 selectedImageLabel = "Ảnh mặc định 1"
                             }
@@ -228,6 +317,11 @@ fun AdminScreen(
                         newName = ""
                         newPrice = ""
                         newType = ""
+                        newCategory = ""
+                        newDescription = ""
+                        newSizes = "S,M,L,XL"
+                        newColors = "Black,White,Blue"
+                        newStock = ""
                         newImageUrl = ""
                         selectedImageLabel = "Ảnh mặc định 1"
                     },
@@ -259,6 +353,11 @@ fun AdminScreen(
                             newName = prod.name
                             newPrice = prod.price.toString()
                             newType = prod.type
+                            newCategory = prod.category
+                            newDescription = prod.description
+                            newSizes = prod.sizes.joinToString(",")
+                            newColors = prod.colors.joinToString(",")
+                            newStock = prod.stock.toString()
                             newImageUrl = prod.imageUrl
                         },
                         onDeleteClicked = { prod ->

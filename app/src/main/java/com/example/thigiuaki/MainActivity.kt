@@ -33,13 +33,21 @@ class MainActivity : ComponentActivity() {
 sealed class Screen {
     object RoleSelection : Screen()
     object AdminLogin : Screen()
+    object CustomerLogin : Screen()
+    object Register : Screen()
     object AdminManager : Screen()
-    object ProductList : Screen()
+    object CustomerHome : Screen()
+    data class ProductDetails(val productId: String) : Screen()
+    object Cart : Screen()
+    object Checkout : Screen()
+    object OrderHistory : Screen()
+    object Wishlist : Screen()
 }
 
 @Composable
 fun ThigiuakiApp() {
     val auth = FirebaseAuth.getInstance()
+    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
 
     ThigiuakiTheme {
         Surface(
@@ -47,6 +55,7 @@ fun ThigiuakiApp() {
             color = MaterialTheme.colorScheme.background
         ) {
             var currentScreen by remember { mutableStateOf<Screen>(Screen.RoleSelection) }
+            var cartItems by remember { mutableStateOf(listOf<com.example.thigiuaki.model.CartItem>()) }
 
             // Hàm xử lý đăng xuất chung
             val handleLogout: () -> Unit = {
@@ -54,30 +63,123 @@ fun ThigiuakiApp() {
                 currentScreen = Screen.RoleSelection
             }
 
-            when (currentScreen) {
+            // Load cart items for checkout
+            LaunchedEffect(auth.currentUser?.uid) {
+                val userId = auth.currentUser?.uid
+                if (userId != null) {
+                    db.collection("cart")
+                        .whereEqualTo("userId", userId)
+                        .addSnapshotListener { snapshot, _ ->
+                            val items: List<com.example.thigiuaki.model.CartItem> = snapshot?.documents?.mapNotNull { doc ->
+                                try {
+                                    val item = doc.toObject<com.example.thigiuaki.model.CartItem>()
+                                    item?.copy(id = doc.id)
+                                } catch (e: Exception) {
+                                    null
+                                }
+                            } ?: emptyList()
+                            cartItems = items
+                        }
+                }
+            }
 
+            when (currentScreen) {
                 is Screen.RoleSelection -> RoleSelectionScreen(
                     onAdminSelected = { currentScreen = Screen.AdminLogin },
-                    onCustomerSelected = { currentScreen = Screen.ProductList }
+                    onCustomerSelected = { currentScreen = Screen.CustomerLogin }
                 )
 
                 is Screen.AdminLogin -> LoginScreen(
                     onLoginSuccess = { role ->
-                        if (role == "admin") {
-                            currentScreen = Screen.AdminManager // Chuyển đến AdminScreen
+                        currentScreen = if (role == "admin") {
+                            Screen.AdminManager
                         } else {
-                            currentScreen = Screen.ProductList // Chuyển đến Khách hàng nếu role khác "admin"
+                            Screen.CustomerHome
                         }
                     },
                     onBack = { currentScreen = Screen.RoleSelection }
+                )
+
+                is Screen.CustomerLogin -> LoginScreen(
+                    onLoginSuccess = { role ->
+                        currentScreen = Screen.CustomerHome
+                    },
+                    onBack = { currentScreen = Screen.RoleSelection },
+                    onRegisterClick = { currentScreen = Screen.Register }
+                )
+
+                is Screen.Register -> RegisterScreen(
+                    onRegisterSuccess = { currentScreen = Screen.CustomerHome },
+                    onBack = { currentScreen = Screen.CustomerLogin }
                 )
 
                 is Screen.AdminManager -> AdminScreen(
                     onLogout = handleLogout
                 )
 
-                is Screen.ProductList -> ProductListScreen(
-                    onLogout = handleLogout
+                is Screen.CustomerHome -> CustomerHomeScreen(
+                    onLogout = handleLogout,
+                    onNavigateToProductDetails = { productId ->
+                        currentScreen = Screen.ProductDetails(productId)
+                    },
+                    onNavigateToCheckout = {
+                        if (cartItems.isNotEmpty()) {
+                            currentScreen = Screen.Checkout
+                        }
+                    },
+                    onNavigateToWishlist = {
+                        currentScreen = Screen.Wishlist
+                    }
+                )
+
+                is Screen.ProductDetails -> {
+                    val productId = (currentScreen as Screen.ProductDetails).productId
+                    ProductDetailsScreen(
+                        productId = productId,
+                        onBack = { currentScreen = Screen.CustomerHome },
+                        onAddToCart = { product, size, color ->
+                            val userId = auth.currentUser?.uid ?: return@ProductDetailsScreen
+                            val cartItem = com.example.thigiuaki.model.CartItem(
+                                productId = product.id,
+                                productName = product.name,
+                                productImageUrl = product.imageUrl,
+                                price = product.price,
+                                quantity = 1,
+                                selectedSize = size,
+                                selectedColor = color,
+                                userId = userId
+                            )
+                            db.collection("cart").add(cartItem)
+                            currentScreen = Screen.CustomerHome
+                        }
+                    )
+                }
+
+                is Screen.Cart -> CartScreen(
+                    onCheckout = {
+                        if (cartItems.isNotEmpty()) {
+                            currentScreen = Screen.Checkout
+                        }
+                    },
+                    onNavigateToProductDetails = { productId ->
+                        currentScreen = Screen.ProductDetails(productId)
+                    }
+                )
+
+                is Screen.Checkout -> CheckoutScreen(
+                    cartItems = cartItems,
+                    onBack = { currentScreen = Screen.Cart },
+                    onOrderPlaced = {
+                        currentScreen = Screen.OrderHistory
+                    }
+                )
+
+                is Screen.OrderHistory -> OrderHistoryScreen()
+
+                is Screen.Wishlist -> WishlistScreen(
+                    onNavigateToProductDetails = { productId ->
+                        currentScreen = Screen.ProductDetails(productId)
+                    }
                 )
             }
         }

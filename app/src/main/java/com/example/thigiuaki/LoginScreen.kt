@@ -19,7 +19,8 @@ import androidx.compose.ui.graphics.Color
 @Composable
 fun LoginScreen(
     onLoginSuccess: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRegisterClick: (() -> Unit)? = null
 ) {
     val auth = FirebaseAuth.getInstance()
     val db = FirebaseFirestore.getInstance()
@@ -131,6 +132,16 @@ fun LoginScreen(
 
                 } else {
                     Text("Đăng nhập")
+                }
+            }
+            
+            if (onRegisterClick != null) {
+                Spacer(Modifier.height(16.dp))
+                TextButton(
+                    onClick = onRegisterClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Chưa có tài khoản? Đăng ký ngay")
                 }
             }
         }

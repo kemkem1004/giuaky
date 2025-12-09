@@ -22,29 +22,35 @@ fun RoleSelectionScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Chọn Vai trò",
-            style = MaterialTheme.typography.headlineMedium
+            text = "Cửa hàng quần áo",
+            style = MaterialTheme.typography.headlineLarge
         )
-        Spacer(Modifier.height(30.dp))
-
-        Button(
-            onClick = onAdminSelected,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Text("Quản trị viên (Admin)")
-        }
-
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Chọn vai trò của bạn",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.secondary
+        )
+        Spacer(Modifier.height(40.dp))
 
         Button(
             onClick = onCustomerSelected,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(56.dp)
         ) {
-            Text("Khách hàng")
+            Text("Khách hàng", style = MaterialTheme.typography.titleMedium)
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick = onAdminSelected,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+        ) {
+            Text("Quản trị viên (Admin)", style = MaterialTheme.typography.titleMedium)
         }
     }
 }

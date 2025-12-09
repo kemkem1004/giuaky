@@ -1,7 +1,9 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose") // ✅ thêm plugin Compose compiler
+    // ✅ Plugin Compose Compiler (Cần thiết cho Compose)
+    id("org.jetbrains.kotlin.plugin.compose")
+    // ✅ Plugin Google Services (Cần thiết cho Firebase)
     id("com.google.gms.google-services")
 }
 
@@ -24,6 +26,8 @@ android {
     }
 
     composeOptions {
+        // Tùy chọn: Bạn có thể xóa dòng này nếu bạn chắc chắn BOM mới nhất đã tự động xử lý.
+        // Giữ lại để đảm bảo tính tương thích với Kotlin đã chọn.
         kotlinCompilerExtensionVersion = "1.5.14"
     }
 
@@ -38,43 +42,79 @@ android {
 }
 
 dependencies {
-    // ✅ AndroidX core + lifecycle
-    implementation("com.google.firebase:firebase-firestore-ktx")
-    implementation("com.google.firebase:firebase-firestore-ktx")
-    implementation("com.google.android.material:material:1.11.0")
+
+    // =================================================================
+    // 1. CÁC NỀN TẢNG (BOMs)
+    // =================================================================
+
+    // ✅ Compose BOM (Quản lý phiên bản Compose)
+    implementation(platform("androidx.compose:compose-bom:2024.10.00"))
+
+    // ✅ Firebase BOM (Quản lý phiên bản Firebase)
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+
+    // =================================================================
+    // 2. ANDROIDX CORE & LIFECYCLE
+    // =================================================================
+
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.activity:activity-compose:1.9.2")
 
-    // ✅ Compose BOM
-    implementation(platform("androidx.compose:compose-bom:2024.10.00"))
+    // =================================================================
+    // 3. COMPOSE UI & MATERIAL 3
+    // =================================================================
+
+    implementation("androidx.compose.material3:material3")
+    // 💡 LƯU Ý: Xóa số phiên bản để Compose BOM tự quản lý.
+    // Nếu bạn vẫn gặp lỗi Unresolved reference: 'ChevronRight', hãy thử đổi
+    // dependency này thành một phiên bản cụ thể (ví dụ: :1.6.1)
+    implementation("androidx.compose.material3:material3-icons-extended")
+
+    // UI cơ bản & Preview
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
 
-    // ✅ Firebase
-    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-storage")
+    // =================================================================
+    // 4. FIREBASE
+    // =================================================================
+
+    // Firebase Core Services (Dùng phiên bản KTX)
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("com.google.firebase:firebase-storage-ktx")
+
+    // App Check (Bảo mật)
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    debugImplementation("com.google.firebase:firebase-appcheck-debug") // Chỉ dùng trong debug
+
+    // Sử dụng Version Catalog (libs)
     implementation(libs.firebase.database)
     implementation(libs.firebase.analytics)
 
-    // ✅ Debug tools
+    // =================================================================
+    // 5. THƯ VIỆN BÊN NGOÀI
+    // =================================================================
+
+    // Thư viện Coil (Hiển thị ảnh)
+    implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Thư viện Material truyền thống (Nếu cần dùng View System)
+    implementation("com.google.android.material:material:1.11.0")
+
+    // =================================================================
+    // 6. DEBUG & TESTING
+    // =================================================================
+
+    // Debug tools
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
+    // Testing
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    // androidTest sử dụng cùng BOM để đảm bảo tương thích
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-
-    implementation("com.google.firebase:firebase-appcheck-playintegrity")
-    implementation("com.google.firebase:firebase-storage-ktx")
-// Hiển thị ảnh trong Jetpack Compose
-    implementation("io.coil-kt:coil-compose:2.7.0")
-
-    // Thư viện Debug Provider (QUAN TRỌNG: Chỉ dùng trong chế độ debug)
-    debugImplementation("com.google.firebase:firebase-appcheck-debug")
 }
